@@ -3,6 +3,7 @@ import SwiftUI
 struct DashboardView: View {
     @Environment(\.scenePhase) private var scenePhase
     @ObservedObject var viewModel: DashboardViewModel
+    @ObservedObject var launchAtLoginController: LaunchAtLoginController
     @State private var isConfirmingDeletion = false
 
     var body: some View {
@@ -16,11 +17,12 @@ struct DashboardView: View {
         }
         .padding(24)
         .frame(minWidth: 760, minHeight: 580)
-        .task {
-            await viewModel.runRefreshLoop()
+        .onAppear {
+            launchAtLoginController.refresh()
         }
         .onChange(of: scenePhase) { _, phase in
             if phase == .active {
+                launchAtLoginController.refresh()
                 Task {
                     await viewModel.sampleUsage()
                     await viewModel.refreshUsage()
@@ -56,6 +58,19 @@ struct DashboardView: View {
             Spacer()
 
             PeriodPicker(selection: $viewModel.selectedPeriod)
+            Toggle(
+                "Launch at Login",
+                isOn: Binding(
+                    get: {
+                        launchAtLoginController.isRequested
+                    },
+                    set: {
+                        launchAtLoginController.setEnabled($0)
+                    }
+                )
+            )
+            .toggleStyle(.checkbox)
+            .disabled(isLaunchAtLoginUnavailable)
             Button("Delete All Usage Data", role: .destructive) {
                 isConfirmingDeletion = true
             }
@@ -123,8 +138,9 @@ struct DashboardView: View {
                 "No network usage recorded yet",
                 systemImage: "network",
                 description: Text(
-                    "Keep Sume open and use the network. Actual interface "
-                        + "traffic will appear after the first counter change."
+                    "Sume is monitoring from the menu bar. Use the network "
+                        + "and actual interface traffic will appear after "
+                        + "the first counter change."
                 )
             )
             .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -190,7 +206,8 @@ struct DashboardView: View {
         case .active:
             viewModel.currentNetwork.interfaceName == nil
                 ? "Monitoring is running and waiting for an active network."
-                : "Sume records actual counter changes while this app is open."
+                : "Sume records actual counter changes while it is running, "
+                    + "including when this window is closed."
         case .unavailable(let reason):
             reason
         }
@@ -216,6 +233,13 @@ struct DashboardView: View {
         case .unavailable:
             .red
         }
+    }
+
+    private var isLaunchAtLoginUnavailable: Bool {
+        if case .unavailable = launchAtLoginController.status {
+            return true
+        }
+        return false
     }
 }
 
@@ -277,6 +301,20 @@ private struct NetworkUsageTable: View {
     DashboardView(
         viewModel: DashboardViewModel(
             store: InMemoryUsageStore()
+        ),
+        launchAtLoginController: LaunchAtLoginController(
+            service: PreviewLaunchAtLoginService()
         )
     )
+}
+
+@MainActor
+private struct PreviewLaunchAtLoginService: LaunchAtLoginServicing {
+    func currentStatus() -> LaunchAtLoginStatus {
+        .disabled
+    }
+
+    func register() throws {}
+    func unregister() throws {}
+    func openSystemSettings() {}
 }

@@ -11,6 +11,7 @@ final class DashboardViewModel: ObservableObject {
         }
     }
     @Published private(set) var totalSummary: UsageSummary = .empty
+    @Published private(set) var todaySummary: UsageSummary = .empty
     @Published private(set) var networkSummaries: [UsageSummary] = []
     @Published private(set) var currentNetwork: ActiveNetwork
     @Published private(set) var monitoringState: NetworkMonitoringState =
@@ -139,11 +140,26 @@ final class DashboardViewModel: ObservableObject {
                 calendar: calendar
             )
             let records = try await store.fetchRecords(in: interval)
+            let todayRecords: [UsageRecord]
+            if selectedPeriod == .today {
+                todayRecords = records
+            } else {
+                let todayInterval = dateRangeCalculator.range(
+                    for: .today,
+                    now: currentDate,
+                    calendar: calendar
+                )
+                todayRecords = try await store.fetchRecords(
+                    in: todayInterval
+                )
+            }
             persistenceError = nil
             refreshReport(with: records)
+            todaySummary = aggregator.totalUsage(for: todayRecords)
         } catch {
             persistenceError = error.localizedDescription
             refreshReport(with: [])
+            todaySummary = .empty
         }
     }
 
@@ -152,6 +168,7 @@ final class DashboardViewModel: ObservableObject {
             try await store.deleteAll()
             persistenceError = nil
             refreshReport(with: [])
+            todaySummary = .empty
         } catch {
             persistenceError = error.localizedDescription
         }

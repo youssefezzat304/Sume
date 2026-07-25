@@ -1,29 +1,37 @@
 import SwiftUI
 
 @main
+@MainActor
 struct SumeApp: App {
-    @StateObject private var viewModel: DashboardViewModel
+    @StateObject private var runtime: AppRuntime
 
     init() {
-        let store: any UsageStore
-        do {
-            store = try SQLiteUsageStore(
-                databaseURL: ApplicationStorage.databaseURL()
-            )
-        } catch {
-            let storeError = error as? UsageStoreError
-                ?? .openFailed(error.localizedDescription)
-            store = UnavailableUsageStore(error: storeError)
-        }
-        _viewModel = StateObject(
-            wrappedValue: DashboardViewModel(store: store)
-        )
+        let runtime = AppRuntime.production()
+        _runtime = StateObject(wrappedValue: runtime)
+        runtime.start()
     }
 
     var body: some Scene {
-        WindowGroup {
-            DashboardView(viewModel: viewModel)
+        WindowGroup("Sume", id: "dashboard") {
+            DashboardView(
+                viewModel: runtime.dashboardViewModel,
+                launchAtLoginController:
+                    runtime.launchAtLoginController
+            )
         }
         .defaultSize(width: 1_000, height: 700)
+
+        MenuBarExtra {
+            MenuBarUsageView(
+                viewModel: runtime.dashboardViewModel,
+                launchAtLoginController:
+                    runtime.launchAtLoginController
+            )
+        } label: {
+            MenuBarUsageLabel(
+                viewModel: runtime.dashboardViewModel
+            )
+        }
+        .menuBarExtraStyle(.window)
     }
 }

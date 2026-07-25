@@ -47,3 +47,11 @@ application. They are not a measure of internet-only payload bytes.
 
 Sume samples only while the application is running. It stores positive deltas
 by network and local calendar day in its local SQLite database.
+
+Closing the dashboard window does not quit Sume. The app-owned monitoring task
+continues sampling while the menu-bar item is present. The menu-bar label and
+popover always show today's downloaded and uploaded totals, independently of
+the reporting period selected in the dashboard.
+
+Launch at login uses `SMAppService.mainApp`. It registers the signed main
+application directly and does not install a daemon or helper executable.
