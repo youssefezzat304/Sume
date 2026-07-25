@@ -99,6 +99,18 @@ struct DashboardView: View {
                 )
                 .font(.caption)
                 .foregroundStyle(.secondary)
+
+                if isUsingUnnamedWiFi {
+                    Divider()
+                        .padding(.vertical, 2)
+                    Text(wifiNameMessage)
+                        .font(.caption)
+                        .foregroundStyle(.orange)
+                    Button(wifiNameButtonTitle) {
+                        viewModel.requestWiFiNameAccess()
+                    }
+                    .controlSize(.small)
+                }
             }
 
             Spacer()
@@ -245,6 +257,35 @@ struct DashboardView: View {
             return true
         }
         return false
+    }
+
+    private var isUsingUnnamedWiFi: Bool {
+        viewModel.currentNetwork.identity
+            == NetworkIdentityResolver.wifi
+    }
+
+    private var wifiNameMessage: String {
+        switch viewModel.wifiNameAccessState {
+        case .notDetermined:
+            "Allow Location access so Sume can separate usage by Wi-Fi "
+                + "name, such as Home, eduroam, or an iPhone hotspot."
+        case .authorized:
+            "Usage is temporarily grouped under Unidentified Wi-Fi because "
+                + "macOS has not provided the current name. Retry after "
+                + "reconnecting to Wi-Fi."
+        case .denied:
+            "Enable Sume under System Settings → Privacy & Security → "
+                + "Location Services, then retry."
+        case .restricted:
+            "Location access is restricted, so macOS cannot provide the "
+                + "Wi-Fi name."
+        }
+    }
+
+    private var wifiNameButtonTitle: String {
+        viewModel.wifiNameAccessState == .notDetermined
+            ? "Allow Wi-Fi Name Access"
+            : "Retry Wi-Fi Name"
     }
 }
 

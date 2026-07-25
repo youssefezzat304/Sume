@@ -1,3 +1,4 @@
+import CoreLocation
 import Foundation
 import Testing
 @testable import SumeApp
@@ -16,6 +17,43 @@ struct NetworkIdentityResolverTests {
         #expect(identity.interfaceType == .wifi)
     }
 
+    @Test("Different Wi-Fi names produce distinct stable identities")
+    func distinctWiFiConnections() {
+        let names = ["Home", "eduroam", "Youssef’s iPhone"]
+        let identities = names.map { name in
+            resolver.identity(
+                for: snapshot(wifi: true, ssid: name)
+            )
+        }
+
+        #expect(identities.map(\.displayName) == names)
+        #expect(Set(identities.map(\.stableID)).count == 3)
+    }
+
+    @Test("Location authorization maps to Wi-Fi name access")
+    func wifiNameAuthorization() {
+        #expect(
+            WiFiNameAccessState(
+                authorizationStatus: .notDetermined
+            ) == .notDetermined
+        )
+        #expect(
+            WiFiNameAccessState(
+                authorizationStatus: .authorizedAlways
+            ) == .authorized
+        )
+        #expect(
+            WiFiNameAccessState(
+                authorizationStatus: .denied
+            ) == .denied
+        )
+        #expect(
+            WiFiNameAccessState(
+                authorizationStatus: .restricted
+            ) == .restricted
+        )
+    }
+
     @Test("Wi-Fi has a safe fallback when SSID is unavailable")
     func wifiWithoutSSID() {
         let identity = resolver.identity(
@@ -23,6 +61,7 @@ struct NetworkIdentityResolverTests {
         )
 
         #expect(identity == NetworkIdentityResolver.wifi)
+        #expect(identity.displayName == "Unidentified Wi-Fi")
     }
 
     @Test("Ethernet is detected separately")

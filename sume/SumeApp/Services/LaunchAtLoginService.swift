@@ -6,6 +6,7 @@ enum LaunchAtLoginStatus: Equatable, Sendable {
     case disabled
     case enabled
     case requiresApproval
+    case notFound
     case unavailable(String)
 }
 
@@ -30,9 +31,7 @@ struct SystemLaunchAtLoginService: LaunchAtLoginServicing {
         case .requiresApproval:
             .requiresApproval
         case .notFound:
-            .unavailable(
-                "macOS could not find Sume's launch-at-login registration."
-            )
+            .notFound
         @unknown default:
             .unavailable(
                 "macOS returned an unknown launch-at-login status."
@@ -72,7 +71,7 @@ final class LaunchAtLoginController: ObservableObject {
         switch status {
         case .enabled, .requiresApproval:
             true
-        case .disabled, .unavailable:
+        case .disabled, .notFound, .unavailable:
             false
         }
     }

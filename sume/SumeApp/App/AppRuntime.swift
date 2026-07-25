@@ -59,6 +59,7 @@ final class AppRuntime: ObservableObject {
                 } catch {
                     return
                 }
+                dashboardViewModel.refreshNetworkIdentity()
                 await dashboardViewModel.sampleUsage()
                 await dashboardViewModel.refreshUsage()
                 await usageLimitViewModel.refresh()

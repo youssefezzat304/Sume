@@ -117,6 +117,7 @@ struct MenuBarUsageView: View {
         .onAppear {
             launchAtLoginController.refresh()
             Task {
+                viewModel.refreshNetworkIdentity()
                 await viewModel.refreshUsage()
                 await usageLimitViewModel.refresh()
             }
@@ -177,6 +178,13 @@ struct MenuBarUsageView: View {
                 }
                 .font(.caption)
             }
+        case .notFound:
+            Text(
+                "This copy is not registered yet. Turn on Launch at Login "
+                    + "to ask macOS to register it."
+            )
+            .font(.caption)
+            .foregroundStyle(.secondary)
         case .unavailable(let reason):
             Text(reason)
                 .font(.caption)

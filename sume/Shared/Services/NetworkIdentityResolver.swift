@@ -41,7 +41,9 @@ struct NetworkIdentityResolver: Sendable {
             let name = String(stableID.dropFirst("wifi:".count))
             return NetworkIdentity(
                 stableID: stableID,
-                displayName: name.isEmpty ? "Wi-Fi" : name,
+                displayName: name.isEmpty
+                    ? Self.wifi.displayName
+                    : name,
                 interfaceType: .wifi
             )
         }
@@ -66,7 +68,7 @@ struct NetworkIdentityResolver: Sendable {
 
     static let wifi = NetworkIdentity(
         stableID: "wifi",
-        displayName: "Wi-Fi",
+        displayName: "Unidentified Wi-Fi",
         interfaceType: .wifi
     )
     static let ethernet = NetworkIdentity(

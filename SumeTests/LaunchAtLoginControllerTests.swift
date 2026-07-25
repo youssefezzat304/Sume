@@ -39,6 +39,18 @@ struct LaunchAtLoginControllerTests {
         #expect(controller.isRequested)
     }
 
+    @Test("A missing registration can be retried")
+    func notFoundCanRetry() {
+        let service = StubLaunchAtLoginService(status: .notFound)
+        let controller = LaunchAtLoginController(service: service)
+
+        controller.setEnabled(true)
+
+        #expect(service.registerCallCount == 1)
+        #expect(controller.status == .enabled)
+        #expect(controller.isRequested)
+    }
+
     @Test("Registration errors are visible and preserve actual status")
     func registrationError() {
         let service = StubLaunchAtLoginService(

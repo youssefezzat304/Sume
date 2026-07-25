@@ -15,6 +15,7 @@ final class DashboardViewModel: ObservableObject {
     @Published private(set) var dailyUsage: [DailyUsagePoint] = []
     @Published private(set) var networkSummaries: [UsageSummary] = []
     @Published private(set) var currentNetwork: ActiveNetwork
+    @Published private(set) var wifiNameAccessState: WiFiNameAccessState
     @Published private(set) var monitoringState: NetworkMonitoringState =
         .starting
     @Published private(set) var persistenceError: String?
@@ -30,6 +31,7 @@ final class DashboardViewModel: ObservableObject {
     private let now: () -> Date
     private var usageTracker = NetworkUsageTracker()
     private var networkCancellable: AnyCancellable?
+    private var wifiNameAccessCancellable: AnyCancellable?
     private var hasStarted = false
 
     init(
@@ -54,10 +56,16 @@ final class DashboardViewModel: ObservableObject {
         self.calendar = calendar
         self.now = now
         currentNetwork = networkService.activeNetwork
+        wifiNameAccessState = networkService.wifiNameAccessState
         networkCancellable = networkService.$activeNetwork.sink {
             [weak self] network in
             self?.currentNetwork = network
         }
+        wifiNameAccessCancellable =
+            networkService.$wifiNameAccessState.sink {
+                [weak self] state in
+                self?.wifiNameAccessState = state
+            }
     }
 
     func start() async {
@@ -68,6 +76,14 @@ final class DashboardViewModel: ObservableObject {
         networkService.start()
         monitoringState = .active
         await refreshUsage()
+    }
+
+    func requestWiFiNameAccess() {
+        networkService.requestWiFiNameAccess()
+    }
+
+    func refreshNetworkIdentity() {
+        networkService.refreshWiFiIdentity()
     }
 
     func sampleUsage() async {
