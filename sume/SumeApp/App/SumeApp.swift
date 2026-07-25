@@ -16,16 +16,18 @@ struct SumeApp: App {
             DashboardView(
                 viewModel: runtime.dashboardViewModel,
                 launchAtLoginController:
-                    runtime.launchAtLoginController
+                    runtime.launchAtLoginController,
+                usageLimitViewModel: runtime.usageLimitViewModel
             )
         }
-        .defaultSize(width: 1_000, height: 700)
+        .defaultSize(width: 1_000, height: 850)
 
         MenuBarExtra {
             MenuBarUsageView(
                 viewModel: runtime.dashboardViewModel,
                 launchAtLoginController:
-                    runtime.launchAtLoginController
+                    runtime.launchAtLoginController,
+                usageLimitViewModel: runtime.usageLimitViewModel
             )
         } label: {
             MenuBarUsageLabel(

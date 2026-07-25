@@ -52,6 +52,33 @@ struct UsageAggregator: Sendable {
         )
     }
 
+    func groupByDay(_ records: [UsageRecord]) -> [DailyUsagePoint] {
+        var totals: [Date: (downloaded: Int64, uploaded: Int64)] = [:]
+
+        for record in records {
+            let existing = totals[record.dayStart] ?? (0, 0)
+            totals[record.dayStart] = (
+                ByteArithmetic.adding(
+                    existing.downloaded,
+                    record.downloadedBytes
+                ),
+                ByteArithmetic.adding(
+                    existing.uploaded,
+                    record.uploadedBytes
+                )
+            )
+        }
+
+        return totals.map { dayStart, bytes in
+            DailyUsagePoint(
+                dayStart: dayStart,
+                downloadedBytes: bytes.downloaded,
+                uploadedBytes: bytes.uploaded
+            )
+        }
+        .sorted { $0.dayStart < $1.dayStart }
+    }
+
     private func group(
         _ records: [UsageRecord],
         key: KeyPath<UsageRecord, String>,

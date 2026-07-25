@@ -31,6 +31,7 @@ struct MenuBarUsageView: View {
     @Environment(\.openWindow) private var openWindow
     @ObservedObject var viewModel: DashboardViewModel
     @ObservedObject var launchAtLoginController: LaunchAtLoginController
+    @ObservedObject var usageLimitViewModel: UsageLimitViewModel
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
@@ -57,6 +58,17 @@ struct MenuBarUsageView: View {
                     systemImage: "arrow.up",
                     bytes: viewModel.todaySummary.uploadedBytes
                 )
+            }
+
+            if usageLimitViewModel.configuration.isEnabled {
+                VStack(alignment: .leading, spacing: 4) {
+                    ProgressView(
+                        value: usageLimitViewModel.displayedProgress
+                    )
+                    Text(limitDescription)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
             }
 
             if let persistenceError = viewModel.persistenceError {
@@ -106,6 +118,7 @@ struct MenuBarUsageView: View {
             launchAtLoginController.refresh()
             Task {
                 await viewModel.refreshUsage()
+                await usageLimitViewModel.refresh()
             }
         }
         .onReceive(
@@ -182,6 +195,13 @@ struct MenuBarUsageView: View {
             return true
         }
         return false
+    }
+
+    private var limitDescription: String {
+        let limit = UsageFormatting.bytes(
+            usageLimitViewModel.configuration.monthlyLimitBytes
+        )
+        return "\(usageLimitViewModel.progressPercentage)% of \(limit) limit"
     }
 
     private var monitoringTitle: String {

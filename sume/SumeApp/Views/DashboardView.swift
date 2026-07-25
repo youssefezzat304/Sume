@@ -4,19 +4,21 @@ struct DashboardView: View {
     @Environment(\.scenePhase) private var scenePhase
     @ObservedObject var viewModel: DashboardViewModel
     @ObservedObject var launchAtLoginController: LaunchAtLoginController
+    @ObservedObject var usageLimitViewModel: UsageLimitViewModel
     @State private var isConfirmingDeletion = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 20) {
             header
             monitoringNotice
+            UsageLimitView(viewModel: usageLimitViewModel)
             if let persistenceError = viewModel.persistenceError {
                 persistenceNotice(persistenceError)
             }
             dashboardContent
         }
         .padding(24)
-        .frame(minWidth: 760, minHeight: 580)
+        .frame(minWidth: 900, minHeight: 760)
         .onAppear {
             launchAtLoginController.refresh()
         }
@@ -26,6 +28,7 @@ struct DashboardView: View {
                 Task {
                     await viewModel.sampleUsage()
                     await viewModel.refreshUsage()
+                    await usageLimitViewModel.refresh()
                 }
             }
         }
@@ -36,6 +39,7 @@ struct DashboardView: View {
             Button("Delete All Usage Data", role: .destructive) {
                 Task {
                     await viewModel.deleteAllUsageData()
+                    await usageLimitViewModel.refresh()
                 }
             }
             Button("Cancel", role: .cancel) {}
@@ -132,6 +136,7 @@ struct DashboardView: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         } else if viewModel.hasUsage {
             totals
+            UsageChartView(points: viewModel.dailyUsage)
             NetworkUsageTable(rows: viewModel.networkSummaries)
         } else {
             ContentUnavailableView(
@@ -304,6 +309,9 @@ private struct NetworkUsageTable: View {
         ),
         launchAtLoginController: LaunchAtLoginController(
             service: PreviewLaunchAtLoginService()
+        ),
+        usageLimitViewModel: UsageLimitViewModel(
+            store: InMemoryUsageStore()
         )
     )
 }

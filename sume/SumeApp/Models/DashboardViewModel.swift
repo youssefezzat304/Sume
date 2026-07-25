@@ -12,6 +12,7 @@ final class DashboardViewModel: ObservableObject {
     }
     @Published private(set) var totalSummary: UsageSummary = .empty
     @Published private(set) var todaySummary: UsageSummary = .empty
+    @Published private(set) var dailyUsage: [DailyUsagePoint] = []
     @Published private(set) var networkSummaries: [UsageSummary] = []
     @Published private(set) var currentNetwork: ActiveNetwork
     @Published private(set) var monitoringState: NetworkMonitoringState =
@@ -67,19 +68,6 @@ final class DashboardViewModel: ObservableObject {
         networkService.start()
         monitoringState = .active
         await refreshUsage()
-    }
-
-    func runRefreshLoop() async {
-        await start()
-        while !Task.isCancelled {
-            do {
-                try await Task.sleep(for: .seconds(5))
-            } catch {
-                return
-            }
-            await sampleUsage()
-            await refreshUsage()
-        }
     }
 
     func sampleUsage() async {
@@ -176,6 +164,7 @@ final class DashboardViewModel: ObservableObject {
 
     private func refreshReport(with records: [UsageRecord]) {
         totalSummary = aggregator.totalUsage(for: records)
+        dailyUsage = aggregator.groupByDay(records)
         hasUsage = !records.isEmpty
 
         let networkIdentities = Set(records.map(\.networkID)).map {

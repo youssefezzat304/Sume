@@ -96,6 +96,39 @@ struct UsageAggregatorTests {
         #expect(groups[1].totalBytes == 330)
     }
 
+    @Test("Daily groups combine networks and sort chronologically")
+    func groupingByDay() throws {
+        let calendar = makeCalendar()
+        let firstDay = try makeDate(2026, 7, 24, calendar: calendar)
+        let secondDay = try makeDate(2026, 7, 25, calendar: calendar)
+
+        let points = aggregator.groupByDay([
+            record(
+                networkID: home.id,
+                date: secondDay,
+                downloaded: 200,
+                uploaded: 20
+            ),
+            record(
+                networkID: home.id,
+                date: firstDay,
+                downloaded: 100,
+                uploaded: 10
+            ),
+            record(
+                networkID: eduroam.id,
+                date: firstDay,
+                downloaded: 300,
+                uploaded: 30
+            ),
+        ])
+
+        #expect(points.map(\.dayStart) == [firstDay, secondDay])
+        #expect(points[0].downloadedBytes == 400)
+        #expect(points[0].uploadedBytes == 40)
+        #expect(points[1].totalBytes == 220)
+    }
+
     @Test("Unknown networks retain their stable identifier")
     func unknownIdentity() {
         let groups = aggregator.groupByNetwork(
@@ -116,6 +149,7 @@ struct UsageAggregatorTests {
     func emptyInput() {
         #expect(aggregator.totalUsage(for: []).totalBytes == 0)
         #expect(aggregator.groupByNetwork([], identities: []).isEmpty)
+        #expect(aggregator.groupByDay([]).isEmpty)
     }
 
     @Test("Large byte totals saturate instead of overflowing")

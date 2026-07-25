@@ -5,15 +5,18 @@ import Foundation
 final class AppRuntime: ObservableObject {
     let dashboardViewModel: DashboardViewModel
     let launchAtLoginController: LaunchAtLoginController
+    let usageLimitViewModel: UsageLimitViewModel
 
     private var monitoringTask: Task<Void, Never>?
 
     init(
         dashboardViewModel: DashboardViewModel,
+        usageLimitViewModel: UsageLimitViewModel,
         launchAtLoginController: LaunchAtLoginController =
             LaunchAtLoginController()
     ) {
         self.dashboardViewModel = dashboardViewModel
+        self.usageLimitViewModel = usageLimitViewModel
         self.launchAtLoginController = launchAtLoginController
     }
 
@@ -29,8 +32,14 @@ final class AppRuntime: ObservableObject {
             store = UnavailableUsageStore(error: storeError)
         }
 
+        let usageLimitViewModel = UsageLimitViewModel(
+            store: store,
+            settingsStore: UserDefaultsUsageLimitSettingsStore(),
+            notificationService: SystemUsageNotificationService()
+        )
         return AppRuntime(
-            dashboardViewModel: DashboardViewModel(store: store)
+            dashboardViewModel: DashboardViewModel(store: store),
+            usageLimitViewModel: usageLimitViewModel
         )
     }
 
@@ -42,7 +51,18 @@ final class AppRuntime: ObservableObject {
             guard let self else {
                 return
             }
-            await dashboardViewModel.runRefreshLoop()
+            await dashboardViewModel.start()
+            await usageLimitViewModel.start()
+            while !Task.isCancelled {
+                do {
+                    try await Task.sleep(for: .seconds(5))
+                } catch {
+                    return
+                }
+                await dashboardViewModel.sampleUsage()
+                await dashboardViewModel.refreshUsage()
+                await usageLimitViewModel.refresh()
+            }
         }
     }
 
